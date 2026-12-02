@@ -19,11 +19,17 @@ services:
     region: oregon
     healthCheckPath: /health
 
+    # `prisma:generate` va explícito y no se deja al `postinstall`: en el segundo despliegue
+    # pnpm restaura node_modules de la caché y no vuelve a correr los postinstall, pero el
+    # cliente generado vive en src/generated y no está en esa caché. Sin esto, el primer
+    # despliegue funciona y todos los siguientes fallan compilando tipos que no existen.
+    #
     # Las migraciones van en el build y no en el arranque: si una falla, el despliegue se
     # detiene y la versión anterior sigue en pie, en vez de arrancar contra un esquema a medias.
     buildCommand: >-
       corepack enable &&
       pnpm install --frozen-lockfile &&
+      pnpm -r --if-present prisma:generate &&
       pnpm build &&
       pnpm --filter identity-service db:deploy &&
       pnpm --filter learning-service db:deploy &&
