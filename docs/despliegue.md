@@ -10,6 +10,10 @@ todavía no está decidido está marcado como abierto y no se inventa aquí.
 > Hasta que ENACTIVA apruebe los definitivos, esto se despliega en un entorno de prueba, no al
 > público.
 
+> **El despliegue de prueba para TRL5** (2026-12-01) está más abajo, en «Netlify + Render + Neon»:
+> es el paso a paso concreto de lo que hay publicado hoy. Lo de aquí arriba son las reglas que
+> valen para cualquier servidor.
+
 ---
 
 ## Qué se despliega
@@ -204,3 +208,135 @@ Y en el navegador, iniciando sesión: la cookie `refresh_token` tiene que aparec
 
 Después, el recorrido de [`docs/DEMO.md`](DEMO.md) sirve igual para verificar un servidor: crear
 una empresa, recibir la invitación **en el correo real**, activarla y entrar.
+
+---
+
+# Netlify + Render + Neon (el despliegue de prueba para TRL5)
+
+Lo de arriba vale para cualquier servidor. Esto es **lo que está publicado hoy** y cómo
+reproducirlo. Todo en capas gratuitas, decidido el 2026-12-01.
+
+| Pieza | Dónde | Por qué ahí |
+| --- | --- | --- |
+| La web | **Netlify** | Son archivos estáticos; es para lo que sirve |
+| Los cinco servicios | **Render**, un solo servicio | Ver abajo |
+| Las tres bases | **Neon** | El Postgres gratuito de Render se borra a los 30 días |
+| El correo | **Brevo** por SMTP | No exige dominio propio para empezar |
+
+## Por qué un solo servicio y no cinco
+
+En el plan gratuito de Render cada servicio **se duerme** tras un rato sin visitas y tarda cerca
+de un minuto en despertar. Con los cinco separados, la primera visita del día despierta al
+gateway, que llama a auth —también dormido—, que llama a identity —también—, y la petición se
+cae esperando mucho antes de que terminen.
+
+Por eso existe [`apps/servidor-unico`](../apps/servidor-unico): un proceso que arranca los cinco
+Nest adentro, cada uno con su módulo, su base y su puerto, y publica **solo el gateway**. Los
+otros cuatro escuchan en `127.0.0.1`. No cambia la arquitectura (ADR-0007), cambia en cuántos
+procesos del sistema operativo entra; los e2e del gateway ya la levantaban así desde hace meses.
+
+Medido con las tres bases conectadas: **127 MB**, cómodo dentro de los 512 MB del plan gratuito.
+
+## 1. Las bases, en Neon
+
+Crea un proyecto y **tres bases**: `identity_db`, `learning_db`, `matching_db`. Si tu plan solo
+permite una, crea tres **esquemas** y agrega `?schema=identity` (y los otros dos) al final de
+cada URL: Prisma respeta ese parámetro y cada servicio se queda en el suyo.
+
+> Con esquemas se conserva la separación lógica pero **se pierde el aislamiento por rol**: hoy,
+> en local, el rol de un servicio no puede ni conectarse a la base de otro. Si Neon te deja
+> crear un rol por base, úsalo y mantén la propiedad.
+
+Guarda las tres cadenas de conexión: son `DATABASE_URL_IDENTITY`, `_LEARNING` y `_MATCHING`.
+
+## 2. El correo, en Brevo
+
+Verifica un remitente en su panel y crea una clave SMTP. El servicio ya soporta autenticación:
+
+```
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=2525          # Render no bloquea este puerto
+SMTP_USER=<el de Brevo>
+SMTP_PASS=<la clave SMTP, no la del panel>
+CORREO_DESDE=ENACTIVA <el remitente verificado>
+```
+
+> **Esto va a caer en spam a menudo.** Enviar «desde» un Gmail a través de otro servidor es
+> justo lo que los filtros castigan: el dominio del remitente no autoriza a Brevo a enviar por
+> él. Funciona para probar, pero si de la prueba depende que la gente reciba su invitación,
+> un dominio propio con SPF y DKIM cambia el resultado (es la Q1, todavía abierta).
+
+## 3. El backend, en Render
+
+Hay un [`render.yaml`](../render.yaml) en la raíz: desde Render, **New → Blueprint**, apuntando
+al repositorio. Render crea el servicio y **pide los secretos**, que así no pasan por el
+repositorio. Lo que te va a preguntar:
+
+| Variable | Qué poner |
+| --- | --- |
+| `WEB_ORIGIN` | La URL de Netlify, con `https://` y sin barra final |
+| `DATABASE_URL_*` | Las tres de Neon |
+| `SEED_ADMIN_EMAIL` / `_PASSWORD` | El primer Admin Principal. Cámbiale la contraseña al entrar |
+| `DEMO_PASSWORD` | **Una contraseña nueva.** Ver el aviso de abajo |
+| `SMTP_USER` / `SMTP_PASS` / `CORREO_DESDE` | Los de Brevo |
+
+Los tres secretos de sesión (`JWT_ACCESS_SECRET`, `REFRESH_TOKEN_PEPPER`, `INTERNO_SECRETO`) los
+genera Render solo.
+
+> ⚠️ **No uses la contraseña de demo que está en `docs/DEMO.md`.** Este repositorio es público y
+> el seed crea también un Admin Principal de demostración: con esa contraseña, cualquiera que
+> lea el repositorio entra al sistema publicado y administra el piloto entero. Pon una distinta
+> en `DEMO_PASSWORD` y no la escribas en ningún archivo.
+
+Si el servicio no se llama `enactiva-api`, cambia esa parte en `netlify.toml`.
+
+## 4. La web, en Netlify
+
+**New site → Import from Git**, apuntando al mismo repositorio. El
+[`netlify.toml`](../netlify.toml) ya trae el comando de construcción, la carpeta publicada y los
+reenvíos; no hay que configurar nada a mano.
+
+### Por qué los reenvíos y no una URL directa
+
+La cookie de sesión es `SameSite=Lax`, así que el navegador **no la manda** a un dominio distinto
+del de la página. Si la web llamara directo a `onrender.com`, se podría entrar y al recargar
+todo el mundo aparecería desconectado.
+
+Netlify reenvía `/auth`, `/identity`, `/learning`, `/matching` y `/datos` al backend **con la
+ruta intacta**, así que para el navegador la API vive en el mismo dominio que la web y la cookie
+es de primera parte. Las rutas no se montan bajo `/api/*` a propósito: la cookie está acotada a
+`Path=/auth` y bajo otro prefijo dejaría de calzar.
+
+Por eso `VITE_API_URL` va **vacío**: la web llama a su propio origen. Si esa variable se borra,
+el bundle vuelve a apuntar a `localhost:3000` y la página publicada no habla con nadie.
+
+## 5. Comprobar que quedó bien
+
+```bash
+curl -s https://TU-SITIO.netlify.app/health
+```
+
+Tiene que contestar `{"status":"ok","servicio":"api-gateway"}`. Si contesta el HTML de la página,
+los reenvíos no se aplicaron.
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://TU-SITIO.netlify.app/identity/interno/temas
+```
+
+**404**: las rutas internas no se exponen ni a través del reenvío.
+
+Y en el navegador, iniciando sesión: la cookie `refresh_token` tiene que aparecer con `Secure`,
+`HttpOnly`, `SameSite=Lax` y `Path=/auth`, **en el dominio de Netlify**. Después recarga la
+página: si sigues dentro, el reenvío está bien puesto. Si te saca, no lo está.
+
+## Lo que hay que saber de esta configuración
+
+- **La primera visita después de un rato tarda cerca de un minuto.** Es el plan gratuito de
+  Render despertando. Si vas a mostrarlo en vivo, entra cinco minutos antes.
+- **Las migraciones corren en el build**, no al arrancar: si una falla, el despliegue se detiene
+  y la versión anterior sigue en pie.
+- **El seed de demostración vuelve a correr en cada despliegue.** Es idempotente: repone las
+  cuentas de demo y no duplica nada, pero también **repone lo que hayas borrado** de ellas.
+- **Los datos de demo y las personas reales conviven en la misma base.** Cada empresa solo ve lo
+  suyo, pero el Admin Principal de demostración ve el piloto completo. Es la razón por la que su
+  contraseña no puede ser la del repositorio.

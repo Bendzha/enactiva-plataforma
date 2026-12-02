@@ -1,0 +1,71 @@
+# La web en Netlify (SPEC Q13, despliegue de prueba para TRL5).
+#
+# Netlify sirve **solo** los archivos estáticos de apps/web. Los cinco servicios y las bases
+# viven en otro host (ver docs/despliegue.md); aquí se reenvían las rutas de la API.
+#
+# El reenvío no es por comodidad: la cookie de sesión es `SameSite=Lax`, así que el navegador no
+# la manda a un dominio distinto del de la página. Sin esto se podría entrar, pero al recargar
+# todo el mundo aparecería desconectado. Reenviando desde el propio dominio de la web, la cookie
+# es de primera parte y no hay que relajar ninguna defensa.
+#
+# ⚠️ Cambia `URL DEL BACKEND` por la de tu servicio si no lo llamaste `enactiva-api`.
+
+[build]
+  command = "corepack enable && pnpm install --frozen-lockfile && pnpm build:paquetes && pnpm --filter web build"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  # Vacío a propósito: la web llama a su propio origen y Netlify reenvía. Si esto se borra, el
+  # bundle vuelve a apuntar a http://localhost:3000 y la página publicada no habla con nadie.
+  VITE_API_URL = ""
+
+# ── La API, bajo el mismo dominio que la web ─────────────────────────────────
+# Un prefijo por servicio, con la ruta intacta: el gateway enruta por prefijo y la cookie de
+# refresh está acotada a `Path=/auth`. Si esto se montara bajo `/api/*`, la ruta de la cookie
+# dejaría de calzar y la sesión no sobreviviría a una recarga.
+
+[[redirects]]
+  from = "/auth/*"
+  to = "https://enactiva-api.onrender.com/auth/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/identity/*"
+  to = "https://enactiva-api.onrender.com/identity/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/learning/*"
+  to = "https://enactiva-api.onrender.com/learning/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/matching/*"
+  to = "https://enactiva-api.onrender.com/matching/:splat"
+  status = 200
+  force = true
+
+# Exportar y suprimir los datos de una persona: lo compone el gateway (Ley 21.719, SPEC §3.7).
+[[redirects]]
+  from = "/datos/*"
+  to = "https://enactiva-api.onrender.com/datos/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/health"
+  to = "https://enactiva-api.onrender.com/health"
+  status = 200
+  force = true
+
+# ── La aplicación de una sola página ─────────────────────────────────────────
+# Va al final: Netlify aplica la primera regla que calza, así que esta no puede comerse las de
+# arriba. Cualquier otra ruta la resuelve react-router dentro de index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
