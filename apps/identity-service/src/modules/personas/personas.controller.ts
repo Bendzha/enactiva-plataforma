@@ -53,6 +53,32 @@ export class PersonasController {
     return this.personas.reenviarInvitacion(id, sesion);
   }
 
+  /**
+   * Quitarle el acceso a alguien de la empresa, o devolvérselo.
+   *
+   * Dos rutas y no un `PATCH estado`: son dos decisiones distintas, se confirman distinto en
+   * pantalla y así el registro de auditoría dice cuál se tomó sin tener que leer el cuerpo.
+   */
+  @Post('personas/:id/desactivar')
+  @HttpCode(200)
+  @RequierePermiso('personas:gestionar')
+  desactivar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Sesion() sesion: SesionActual,
+  ): Promise<PersonaResumen> {
+    return this.personas.cambiarAcceso(id, false, sesion);
+  }
+
+  @Post('personas/:id/activar')
+  @HttpCode(200)
+  @RequierePermiso('personas:gestionar')
+  activar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Sesion() sesion: SesionActual,
+  ): Promise<PersonaResumen> {
+    return this.personas.cambiarAcceso(id, true, sesion);
+  }
+
   /** Revisa el archivo sin escribir nada: RRHH ve qué filas entrarían y cuáles fallan. */
   @Post('personas/importar/vista-previa')
   @HttpCode(200)

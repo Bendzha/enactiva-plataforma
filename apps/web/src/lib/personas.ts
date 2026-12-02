@@ -52,6 +52,21 @@ export function useReenviarInvitacionPersona() {
   });
 }
 
+/**
+ * Quitarle el acceso a alguien, o devolvérselo. No borra nada: la cuenta queda sin poder entrar
+ * y todo lo suyo sigue en su sitio.
+ */
+export function useCambiarAccesoPersona() {
+  const refrescar = useRefrescar();
+  return useMutation({
+    mutationFn: ({ id, activar }: { id: string; activar: boolean }) =>
+      pedir<PersonaResumen>(`/identity/personas/${id}/${activar ? 'activar' : 'desactivar'}`, {
+        method: 'POST',
+      }),
+    onSuccess: refrescar,
+  });
+}
+
 export function useCrearArea() {
   const refrescar = useRefrescar();
   return useMutation({

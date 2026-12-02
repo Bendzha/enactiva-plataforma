@@ -9,6 +9,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { InputPassword } from '@/components/ui/input-password';
 import { Label } from '@/components/ui/label';
 import { ErrorApi } from '@/lib/api';
 import { useEstadoInvitacion } from '@/lib/invitaciones';
@@ -122,9 +123,8 @@ export function ActivarPage() {
 
           <div>
             <Label htmlFor="password">Crea tu contraseña</Label>
-            <Input
+            <InputPassword
               id="password"
-              type="password"
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

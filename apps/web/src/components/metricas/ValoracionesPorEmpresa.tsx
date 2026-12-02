@@ -5,6 +5,7 @@ import {
 } from '@enactiva/shared';
 import { Alert } from '@/components/ui/alert';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { TablaDesplazable } from '@/components/ui/tabla-desplazable';
 import { useValoracionesPorEmpresa } from '@/lib/metricas';
 
 interface Props {
@@ -44,44 +45,46 @@ export function ValoracionesPorEmpresa({ nombreDe }: Props) {
           valore.
         </p>
       ) : (
-        <table className="mt-4 w-full text-sm" aria-label="Valoración de los talleres">
-          <thead>
-            <tr className="border-b border-borde text-left text-xs text-texto-suave">
-              <th className="pb-2 font-medium">Empresa</th>
-              <th className="pb-2 text-right font-medium">Talleres valorados</th>
-              <th className="pb-2 text-right font-medium">Valoraciones</th>
-              <th className="pb-2 text-right font-medium">Promedio</th>
-              {DIMENSIONES_VALORACION.map((dimension) => (
-                <th key={dimension} className="pb-2 text-right font-medium">
-                  {ETIQUETAS_DIMENSION_VALORACION[dimension]}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {valoraciones.empresas.map((empresa) => (
-              <tr key={empresa.empresaId} className="border-b border-borde last:border-0">
-                <td className="py-2 font-medium">{nombreDe(empresa.empresaId)}</td>
-                <td className="py-2 text-right">
-                  {empresa.talleresValorados} de {empresa.talleresTerminados}
-                </td>
-                <td className="py-2 text-right">{empresa.valoraciones}</td>
-                <td className="py-2 text-right font-semibold">
-                  {empresa.promedio === null ? (
-                    <span className="font-normal text-texto-suave">—</span>
-                  ) : (
-                    `${empresa.promedio.toFixed(1)} ★`
-                  )}
-                </td>
+        <TablaDesplazable minimo="min-w-[46rem]">
+          <table className="mt-4 w-full text-sm" aria-label="Valoración de los talleres">
+            <thead>
+              <tr className="border-b border-borde text-left text-xs text-texto-suave">
+                <th className="pb-2 font-medium">Empresa</th>
+                <th className="pb-2 text-right font-medium">Talleres valorados</th>
+                <th className="pb-2 text-right font-medium">Valoraciones</th>
+                <th className="pb-2 text-right font-medium">Promedio</th>
                 {DIMENSIONES_VALORACION.map((dimension) => (
-                  <td key={dimension} className="py-2 text-right">
-                    {promedioDe(empresa, dimension)}
-                  </td>
+                  <th key={dimension} className="pb-2 text-right font-medium">
+                    {ETIQUETAS_DIMENSION_VALORACION[dimension]}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {valoraciones.empresas.map((empresa) => (
+                <tr key={empresa.empresaId} className="border-b border-borde last:border-0">
+                  <td className="py-2 font-medium">{nombreDe(empresa.empresaId)}</td>
+                  <td className="py-2 text-right">
+                    {empresa.talleresValorados} de {empresa.talleresTerminados}
+                  </td>
+                  <td className="py-2 text-right">{empresa.valoraciones}</td>
+                  <td className="py-2 text-right font-semibold">
+                    {empresa.promedio === null ? (
+                      <span className="font-normal text-texto-suave">—</span>
+                    ) : (
+                      `${empresa.promedio.toFixed(1)} ★`
+                    )}
+                  </td>
+                  {DIMENSIONES_VALORACION.map((dimension) => (
+                    <td key={dimension} className="py-2 text-right">
+                      {promedioDe(empresa, dimension)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TablaDesplazable>
       )}
     </Card>
   );

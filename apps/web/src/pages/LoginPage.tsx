@@ -7,6 +7,7 @@ import { Marca } from '@/components/marca/Marca';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { InputPassword } from '@/components/ui/input-password';
 import { Label } from '@/components/ui/label';
 import { ErrorApi } from '@/lib/api';
 import { destinoDe } from '@/lib/navegacion';
@@ -193,10 +194,9 @@ export function LoginPage() {
 
             <div>
               <Label htmlFor="password">Contraseña</Label>
-              <Input
+              <InputPassword
                 id="password"
                 name="password"
-                type="password"
                 autoComplete="current-password"
                 placeholder="Tu contraseña"
                 value={password}

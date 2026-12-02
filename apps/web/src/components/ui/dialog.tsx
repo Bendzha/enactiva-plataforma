@@ -46,9 +46,12 @@ export function Dialog({
         aria-labelledby={idTitulo}
         className={cn(
           'relative z-10 flex max-h-full flex-col overflow-y-auto bg-white shadow-xl',
+          // En un teléfono el modal dejaba las esquinas redondeadas pegadas al borde de la
+          // pantalla. Se le deja un margen a los lados con `calc`, para que siga siendo todo el
+          // ancho disponible sin tocar los bordes; `max-w-md` lo frena en pantallas grandes.
           variante === 'modal'
-            ? 'm-auto w-full max-w-md rounded-xl p-6'
-            : 'ml-auto h-full w-full max-w-md p-6',
+            ? 'm-auto w-[calc(100%-1.5rem)] max-w-md rounded-xl p-5 sm:p-6'
+            : 'ml-auto h-full w-full max-w-md p-5 sm:p-6',
         )}
       >
         <div className="mb-4">

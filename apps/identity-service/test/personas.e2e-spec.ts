@@ -216,6 +216,117 @@ describe('Personas y áreas de una empresa (e2e)', () => {
       .expect(404);
   });
 
+  describe('quitar y devolver el acceso', () => {
+    const EMAIL_PARTICIPA = 'participa.acceso@plataforma.local';
+
+    /** Alguien que participa de los talleres y tiene una sesión abierta. */
+    const crearParticipante = async () => {
+      await prisma.usuario.deleteMany({ where: { email: EMAIL_PARTICIPA } });
+      const persona = await prisma.usuario.create({
+        data: {
+          email: EMAIL_PARTICIPA,
+          passwordHash: await hashPassword(PASSWORD_PRUEBA),
+          estado: 'ACTIVO',
+          empresaId: empresaAId,
+          roles: { create: { rol: 'ESTUDIANTE' } },
+        },
+      });
+      await prisma.tokenAcceso.create({
+        data: {
+          usuarioId: persona.id,
+          tipo: 'REFRESH',
+          tokenHash: `hash-de-prueba-${persona.id}`,
+          expiraAt: new Date(Date.now() + 86_400_000),
+        },
+      });
+      return persona;
+    };
+
+    const cambiar = (id: string, accion: 'activar' | 'desactivar', token: string) =>
+      request(app.getHttpServer())
+        .post(`/personas/${id}/${accion}`)
+        .set('Authorization', `Bearer ${token}`);
+
+    it('RRHH le quita el acceso y le corta las sesiones abiertas', async () => {
+      const persona = await crearParticipante();
+
+      const { body } = await cambiar(persona.id, 'desactivar', tokenRrhhA).expect(200);
+      expect((body as PersonaResumen).estado).toBe('SUSPENDIDO');
+
+      // Sin esto seguiría entrando con el refresh que ya tenía, que dura días.
+      const vivos = await prisma.tokenAcceso.count({
+        where: { usuarioId: persona.id, tipo: 'REFRESH', revocadoAt: null },
+      });
+      expect(vivos).toBe(0);
+    });
+
+    it('no borra nada: la cuenta sigue, con su nombre y su correo', async () => {
+      const persona = await crearParticipante();
+      await cambiar(persona.id, 'desactivar', tokenRrhhA).expect(200);
+
+      const guardada = await prisma.usuario.findUniqueOrThrow({ where: { id: persona.id } });
+      expect(guardada.email).toBe(EMAIL_PARTICIPA);
+      expect(guardada.anonimizadoAt).toBeNull();
+    });
+
+    it('y se lo devuelve', async () => {
+      const persona = await crearParticipante();
+      await cambiar(persona.id, 'desactivar', tokenRrhhA).expect(200);
+
+      const { body } = await cambiar(persona.id, 'activar', tokenRrhhA).expect(200);
+      expect((body as PersonaResumen).estado).toBe('ACTIVO');
+    });
+
+    it('queda auditado, y guarda el nombre del campo y no el estado', async () => {
+      const persona = await crearParticipante();
+      await cambiar(persona.id, 'desactivar', tokenRrhhA).expect(200);
+
+      const registro = await prisma.registroAuditoria.findFirstOrThrow({
+        where: { entidad: 'Usuario', entidadId: persona.id, accion: 'ACTUALIZAR' },
+        orderBy: { id: 'desc' },
+      });
+      expect(registro.camposModificados).toEqual(['estado']);
+    });
+
+    it('no se repite la acción: desactivar dos veces no sirve de nada', async () => {
+      const persona = await crearParticipante();
+      await cambiar(persona.id, 'desactivar', tokenRrhhA).expect(200);
+      await cambiar(persona.id, 'desactivar', tokenRrhhA).expect(409);
+      await cambiar(persona.id, 'activar', tokenRrhhA).expect(200);
+      await cambiar(persona.id, 'activar', tokenRrhhA).expect(409);
+    });
+
+    it('una invitación sin aceptar no se desactiva: se reenvía o se deja vencer', async () => {
+      const invitada = await prisma.usuario.findUniqueOrThrow({
+        where: { email: EMAIL_NUEVA_PERSONA },
+      });
+
+      await cambiar(invitada.id, 'desactivar', tokenRrhhA).expect(409);
+    });
+
+    it('RRHH no se desactiva a sí misma ni a otra cuenta que administra', async () => {
+      // Dejar que un administrador apague a otro convierte una discusión interna en una empresa
+      // sin nadie que pueda administrarla.
+      const rrhh = await prisma.usuario.findUniqueOrThrow({ where: { email: EMAIL_RRHH_A } });
+
+      await cambiar(rrhh.id, 'desactivar', tokenRrhhA).expect(409);
+    });
+
+    it('RRHH de otra empresa no la alcanza', async () => {
+      const persona = await crearParticipante();
+
+      // 404 y no 403: un 403 confirmaría que esa persona existe en otra organización.
+      await cambiar(persona.id, 'desactivar', tokenRrhhB).expect(404);
+    });
+
+    it('quien no gestiona personas no puede, y sin token tampoco', async () => {
+      const persona = await crearParticipante();
+
+      await cambiar(persona.id, 'desactivar', tokenAdmin).expect(403);
+      await request(app.getHttpServer()).post(`/personas/${persona.id}/desactivar`).expect(401);
+    });
+  });
+
   it('el equipo de ENACTIVA no administra la gente de las empresas', async () => {
     await request(app.getHttpServer())
       .get('/personas')

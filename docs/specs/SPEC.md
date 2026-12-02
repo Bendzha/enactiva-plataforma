@@ -67,7 +67,7 @@ excepción: **el rol RRHH es excluyente** **[C, 2026-11-11]**.
 |---|---|---|
 | Admin ENACTIVA — **Principal** (Karina) | Todas las empresas | Todo lo del Admin Operativo + métricas/dashboards globales + gestión de otros admins **[C]** |
 | Admin ENACTIVA — **Operativo** (equipo de Karina) | Todas las empresas | Cargar empresas, enviar/reenviar invitaciones **[C]**. **No** activa empresas **[C]**. **No** ve métricas ni dashboards **[C]** (la clienta lo plantea como necesidad futura; se diseña así desde ya) |
-| RRHH — **solo administra** | Solo su empresa | Dashboard y reportes de su empresa, con resultados individuales nominativos **[C]**; **es el único que crea temas** **[C, 2026-10-29]**; ~~crea y elimina talleres~~ **[C, 2026-10-29]** → **no se construye** **[E, 2026-11-17]**, ver §3.2; resuelve las solicitudes de su empresa **[C, 2026-10-29]**; personaliza el entorno de su empresa (§3.8) **[C, 2026-10-29]**; oculta referencias **[C]**. **No participa** de los talleres **[C, 2026-11-11]**: sin perfil corporativo, sin mazo, sin inscripciones y sin valorar |
+| RRHH — **solo administra** | Solo su empresa | Dashboard y reportes de su empresa, con resultados individuales nominativos **[C]**; **es el único que crea temas** **[C, 2026-10-29]**; ~~crea y elimina talleres~~ **[C, 2026-10-29]** → **no se construye** **[E, 2026-11-17]**, ver §3.2; resuelve las solicitudes de su empresa **[C, 2026-10-29]**; personaliza el entorno de su empresa (§3.8) **[C, 2026-10-29]**; oculta referencias **[C]**; **activa y desactiva las cuentas de quien participa** de su empresa **[C, 2026-12-01]**. **No participa** de los talleres **[C, 2026-11-11]**: sin perfil corporativo, sin mazo, sin inscripciones y sin valorar |
 | Capacitador — **«Quien enseña»** en pantalla | Sus cursos | Publica la ficha de sus talleres, declara su disponibilidad **[C]** y **pasa la lista de asistencia** al terminar **[C, 2026-10-29]**. **Ya no crea temas**: los **propone** a RRHH (§3.2) **[C, 2026-10-29]**. ~~Carga contenido~~ (acta 2026-09-29) y ~~define rúbrica y evalúa~~ (2026-10-13, ADR-0010) |
 | Estudiante — **«Quien aprende»** en pantalla | Lo propio | Declara intereses, hace swipe, se inscribe y valora el encuentro al final **[C]**. Puede **pedirle a RRHH el rol de quien enseña** **[C, 2026-10-29]**. ~~Rinde tests~~ (2026-10-13, ADR-0010) |
 
@@ -332,6 +332,15 @@ Dejaba dos huecos, que contestó preguntada:
 - El orden importa y está fijado: identity va **al final**. Apenas anonimiza la cuenta la sesión muere, y cualquier llamada posterior dejaría datos a medio borrar **[P]**. Si un servicio no responde, no se borra nada y la cuenta sigue en pie.
 - Una cuenta del equipo ENACTIVA no se suprime desde ahí **[P]**: si el único Admin Principal se borrara, nadie podría volver a administrar el piloto. Sí puede exportar.
 - La frase `ELIMINAR MI CUENTA` hay que escribirla **[P]**: un botón solo es muy poco para algo irreversible.
+- **Desactivar no es borrar** **[C, 2026-12-01]**. RRHH le quita el acceso a alguien de su empresa
+  y la cuenta queda `SUSPENDIDO`: deja de poder entrar y se le cortan las sesiones abiertas, pero
+  sus talleres, sus inscripciones y lo que declaró siguen donde están, porque de eso cuelga la
+  participación de otra gente. Se puede deshacer. **Borrar de verdad sigue siendo solo de cada
+  persona sobre sí misma** **[P]**: si RRHH pudiera suprimir a alguien, la supresión dejaría de
+  ser un derecho de su titular y pasaría a ser una herramienta de la empresa.
+- Solo alcanza a **quien participa** **[P]**: RRHH no se desactiva a sí misma ni a otra cuenta que
+  administre. Dejar que un administrador apague a otro convierte una discusión interna en una
+  empresa sin nadie que pueda administrarla.
 - **Son dos documentos y dos aceptaciones** **[C, 2026-11-12, Q21]**: el **aviso de privacidad**
   dice qué se hace con los datos y lo exige la ley; los **términos y condiciones**, qué se puede
   hacer en la plataforma, y existen porque hay referencias escritas sobre colegas y tokens que

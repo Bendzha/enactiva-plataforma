@@ -75,7 +75,15 @@ export function Layout() {
             <Marca />
           )}
 
-          <nav className="flex gap-1" aria-label="Secciones">
+          {/*
+            En un teléfono las pestañas no caben en la misma línea que el logo y la cuenta: sin
+            esto la última quedaba cortada contra el borde y no se podía pulsar. Se van a su
+            propia línea completa y envuelven; desde `sm` vuelven a la fila de siempre.
+          */}
+          <nav
+            className="order-last flex w-full flex-wrap gap-1 sm:order-none sm:w-auto"
+            aria-label="Secciones"
+          >
             {visibles.map((pestana) => (
               <NavLink
                 key={pestana.a}
