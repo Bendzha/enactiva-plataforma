@@ -21,52 +21,6 @@
   # bundle vuelve a apuntar a http://localhost:3000 y la página publicada no habla con nadie.
   VITE_API_URL = ""
 
-# ── La API, bajo el mismo dominio que la web ─────────────────────────────────
-# Un prefijo por servicio, con la ruta intacta: el gateway enruta por prefijo y la cookie de
-# refresh está acotada a `Path=/auth`. Si esto se montara bajo `/api/*`, la ruta de la cookie
-# dejaría de calzar y la sesión no sobreviviría a una recarga.
-
-[[redirects]]
-  from = "/auth/*"
-  to = "https://enactiva-api-hqgk.onrender.com/auth/:splat"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/identity/*"
-  to = "https://enactiva-api-hqgk.onrender.com/identity/:splat"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/learning/*"
-  to = "https://enactiva-api-hqgk.onrender.com/learning/:splat"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/matching/*"
-  to = "https://enactiva-api-hqgk.onrender.com/matching/:splat"
-  status = 200
-  force = true
-
-# Exportar y suprimir los datos de una persona: lo compone el gateway (Ley 21.719, SPEC §3.7).
-[[redirects]]
-  from = "/datos/*"
-  to = "https://enactiva-api-hqgk.onrender.com/datos/:splat"
-  status = 200
-  force = true
-
-[[redirects]]
-  from = "/health"
-  to = "https://enactiva-api-hqgk.onrender.com/health"
-  status = 200
-  force = true
-
-# ── La aplicación de una sola página ─────────────────────────────────────────
-# Va al final: Netlify aplica la primera regla que calza, así que esta no puede comerse las de
-# arriba. Cualquier otra ruta la resuelve react-router dentro de index.html.
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# Los reenvíos NO están aquí: viven en apps/web/public/_redirects, que Vite copia dentro de
+# dist/. Así viajan con los archivos construidos y valen igual si el sitio se construye desde
+# Git o si se sube la carpeta a mano.
