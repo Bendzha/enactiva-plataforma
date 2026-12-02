@@ -35,7 +35,7 @@ export function EmpresasPage() {
       )}
 
       {/* Dos y no tres: el "logro promedio" se fue con el modelo de evaluación (ADR-0010). */}
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4">
         <Kpi etiqueta="Empresas piloto" valor={empresas?.length ?? '—'} />
         <Kpi etiqueta="Personas activas" valor={empresas ? personasActivas : '—'} />
       </div>

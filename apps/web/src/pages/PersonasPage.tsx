@@ -1,4 +1,9 @@
-import { ETIQUETAS_ROL, type PersonaResumen, type ResultadoImportacion } from '@enactiva/shared';
+import {
+  ETIQUETAS_ROL,
+  participaEnLaRed,
+  type PersonaResumen,
+  type ResultadoImportacion,
+} from '@enactiva/shared';
 import { useState } from 'react';
 import { InteresesDeclarados } from '@/components/metricas/InteresesDeclarados';
 import { ImportarPersonas } from '@/components/personas/ImportarPersonas';
@@ -10,7 +15,12 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Kpi } from '@/components/ui/kpi';
 import { Reconocimiento } from '@/components/valoracion/Reconocimiento';
-import { usePersonas, useReenviarInvitacionPersona } from '@/lib/personas';
+import { useCambiarAccesoPersona, usePersonas, useReenviarInvitacionPersona } from '@/lib/personas';
+
+/** Cómo se la nombra en pantalla: si todavía no activó su cuenta, por su correo. */
+function nombreDe(persona: PersonaResumen): string {
+  return persona.nombre ? `${persona.nombre} ${persona.apellido ?? ''}`.trim() : persona.email;
+}
 
 export function PersonasPage() {
   const { data: personas, isPending, isError } = usePersonas();
@@ -18,7 +28,9 @@ export function PersonasPage() {
   const [invitarAbierto, setInvitarAbierto] = useState(false);
   const [viendo, setViendo] = useState<PersonaResumen | null>(null);
   const [importarAbierto, setImportarAbierto] = useState(false);
+  const [desactivando, setDesactivando] = useState<PersonaResumen | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const acceso = useCambiarAccesoPersona();
 
   const activas = (personas ?? []).filter((p) => p.estado === 'ACTIVO').length;
   const invitadas = (personas ?? []).filter((p) => p.estado === 'INVITADO').length;
@@ -58,7 +70,7 @@ export function PersonasPage() {
         </p>
       )}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4">
         <Kpi etiqueta="Personas activas" valor={personas ? activas : '—'} />
         <Kpi etiqueta="Invitaciones pendientes" valor={personas ? invitadas : '—'} />
       </div>
@@ -132,6 +144,30 @@ export function PersonasPage() {
                   Ver reconocimiento
                 </Button>
               )}
+
+              {/*
+               * Quitar el acceso se confirma; devolverlo no. No es simetría por descuido: uno
+               * deja a alguien fuera de la plataforma y el otro lo repone, y solo el primero
+               * sorprende si se pulsa por error.
+               */}
+              {persona.estado === 'ACTIVO' && participaEnLaRed(persona.roles) && (
+                <Button variant="outline" size="sm" onClick={() => setDesactivando(persona)}>
+                  Desactivar
+                </Button>
+              )}
+              {persona.estado === 'SUSPENDIDO' && participaEnLaRed(persona.roles) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={acceso.isPending}
+                  onClick={async () => {
+                    await acceso.mutateAsync({ id: persona.id, activar: true });
+                    setAviso(`${nombreDe(persona)} vuelve a tener acceso.`);
+                  }}
+                >
+                  Reactivar
+                </Button>
+              )}
             </li>
           ))}
         </ul>
@@ -149,6 +185,39 @@ export function PersonasPage() {
         onCerrar={() => setViendo(null)}
       >
         {viendo && <Reconocimiento usuarioId={viendo.id} />}
+      </Dialog>
+
+      <Dialog
+        abierto={desactivando !== null}
+        titulo="Quitarle el acceso"
+        descripcion={
+          desactivando
+            ? `${nombreDe(desactivando)} dejará de poder entrar a la plataforma.`
+            : undefined
+        }
+        onCerrar={() => setDesactivando(null)}
+      >
+        <p className="text-sm text-texto-suave">
+          No se borra nada: sus talleres, sus inscripciones y lo que declaró siguen donde están,
+          porque de eso cuelga la participación de otra gente. Si tenía la sesión abierta, se le
+          cierra ahora. Puedes devolverle el acceso cuando quieras.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <Button variant="outline" onClick={() => setDesactivando(null)}>
+            Cancelar
+          </Button>
+          <Button
+            disabled={acceso.isPending}
+            onClick={async () => {
+              if (!desactivando) return;
+              await acceso.mutateAsync({ id: desactivando.id, activar: false });
+              setAviso(`${nombreDe(desactivando)} ya no puede entrar.`);
+              setDesactivando(null);
+            }}
+          >
+            {acceso.isPending ? 'Quitando…' : 'Quitar el acceso'}
+          </Button>
+        </div>
       </Dialog>
 
       <InvitarPersona

@@ -143,9 +143,16 @@ export function PersonalizacionPage() {
             </CardDescription>
 
             <div className="mt-4 flex flex-wrap items-center gap-4">
-              <div className="grid h-16 w-40 place-items-center rounded-md border border-borde bg-white p-2">
+              {/*
+                La caja mide siempre lo mismo y recorta: el logo se mete dentro, no al revés.
+                Antes era una grilla con `max-h-full` sobre la imagen, y un logo alto se salía
+                por abajo, empujando la tarjeta. `object-contain` sobre una caja de tamaño fijo
+                lo escala entero sin deformarlo, y `overflow-hidden` es el cinturón de seguridad
+                por si alguna imagen rara se pasa igual.
+              */}
+              <div className="flex h-16 w-40 shrink-0 items-center justify-center overflow-hidden rounded-md border border-borde bg-white p-2">
                 {logo ? (
-                  <img src={logo} alt="Tu logo" className="max-h-full max-w-full object-contain" />
+                  <img src={logo} alt="Tu logo" className="h-full w-full object-contain" />
                 ) : (
                   <span className="text-xs text-texto-suave">Sin logo</span>
                 )}

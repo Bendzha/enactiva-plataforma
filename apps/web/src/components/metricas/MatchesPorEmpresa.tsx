@@ -1,6 +1,7 @@
 import type { MatchesDeEmpresa } from '@enactiva/shared';
 import { Alert } from '@/components/ui/alert';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { TablaDesplazable } from '@/components/ui/tabla-desplazable';
 import { useMatchesPorEmpresa } from '@/lib/metricas';
 
 interface Props {
@@ -42,36 +43,38 @@ export function MatchesPorEmpresa({ nombreDe }: Props) {
           Descubrir.
         </p>
       ) : (
-        <table className="mt-4 w-full text-sm" aria-label="Puntuación de los matches">
-          <thead>
-            <tr className="border-b border-borde text-left text-xs text-texto-suave">
-              <th className="pb-2 font-medium">Empresa</th>
-              <th className="pb-2 text-right font-medium">Matches</th>
-              <th className="pb-2 text-right font-medium">Puntuados</th>
-              <th className="pb-2 text-right font-medium">Respuestas</th>
-              <th className="pb-2 text-right font-medium">Se reunieron</th>
-              <th className="pb-2 text-right font-medium">A la hora</th>
-              <th className="pb-2 text-right font-medium">Como esperaban</th>
-              <th className="pb-2 text-right font-medium">Repetirían</th>
-            </tr>
-          </thead>
-          <tbody>
-            {matches.empresas.map((empresa) => (
-              <tr key={empresa.empresaId} className="border-b border-borde last:border-0">
-                <td className="py-2 font-medium">{nombreDe(empresa.empresaId)}</td>
-                <td className="py-2 text-right">{empresa.matches}</td>
-                <td className="py-2 text-right">
-                  {empresa.matchesConRespuesta} de {empresa.matches}
-                </td>
-                <td className="py-2 text-right">{empresa.respuestas}</td>
-                <Porcentaje de={empresa} campo="seReunieron" />
-                <Porcentaje de={empresa} campo="aLaHoraAcordada" />
-                <Porcentaje de={empresa} campo="comoLoEsperaban" />
-                <Porcentaje de={empresa} campo="repetirian" />
+        <TablaDesplazable minimo="min-w-[44rem]">
+          <table className="mt-4 w-full text-sm" aria-label="Puntuación de los matches">
+            <thead>
+              <tr className="border-b border-borde text-left text-xs text-texto-suave">
+                <th className="pb-2 font-medium">Empresa</th>
+                <th className="pb-2 text-right font-medium">Matches</th>
+                <th className="pb-2 text-right font-medium">Puntuados</th>
+                <th className="pb-2 text-right font-medium">Respuestas</th>
+                <th className="pb-2 text-right font-medium">Se reunieron</th>
+                <th className="pb-2 text-right font-medium">A la hora</th>
+                <th className="pb-2 text-right font-medium">Como esperaban</th>
+                <th className="pb-2 text-right font-medium">Repetirían</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {matches.empresas.map((empresa) => (
+                <tr key={empresa.empresaId} className="border-b border-borde last:border-0">
+                  <td className="py-2 font-medium">{nombreDe(empresa.empresaId)}</td>
+                  <td className="py-2 text-right">{empresa.matches}</td>
+                  <td className="py-2 text-right">
+                    {empresa.matchesConRespuesta} de {empresa.matches}
+                  </td>
+                  <td className="py-2 text-right">{empresa.respuestas}</td>
+                  <Porcentaje de={empresa} campo="seReunieron" />
+                  <Porcentaje de={empresa} campo="aLaHoraAcordada" />
+                  <Porcentaje de={empresa} campo="comoLoEsperaban" />
+                  <Porcentaje de={empresa} campo="repetirian" />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TablaDesplazable>
       )}
     </Card>
   );

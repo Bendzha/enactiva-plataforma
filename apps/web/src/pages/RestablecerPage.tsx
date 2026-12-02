@@ -5,7 +5,7 @@ import { Marca } from '@/components/marca/Marca';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { InputPassword } from '@/components/ui/input-password';
 import { Label } from '@/components/ui/label';
 import { ErrorApi, pedir } from '@/lib/api';
 
@@ -67,10 +67,9 @@ export function RestablecerPage() {
             <form className="mt-6 space-y-4" onSubmit={enviar} noValidate>
               <div>
                 <Label htmlFor="password">Contraseña nueva</Label>
-                <Input
+                <InputPassword
                   id="password"
                   name="password"
-                  type="password"
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
