@@ -1,0 +1,25 @@
+# Reenvíos de Netlify. Viven aquí y no en netlify.toml a propósito: Vite copia esta carpeta
+# dentro de dist/, así que las reglas viajan **con los archivos construidos**. Eso hace que
+# funcionen igual si el sitio se construye desde Git o si se sube la carpeta a mano, que es como
+# se publicó la primera vez (el repositorio es de otra cuenta y no se le pudo instalar la
+# aplicación de GitHub).
+#
+# La API va bajo el mismo dominio que la web por una razón concreta: la cookie de sesión es
+# `SameSite=Lax` y el navegador no la manda a un dominio distinto del de la página. Sin esto se
+# podría entrar, pero al recargar todo el mundo aparecería desconectado.
+#
+# Las rutas NO se montan bajo /api/*: la cookie de refresh está acotada a `Path=/auth` y bajo
+# otro prefijo dejaría de calzar.
+#
+# ⚠️ Si cambia la URL del servicio en Render, se corrigen estas seis líneas.
+
+/auth/*       https://enactiva-api-hqgk.onrender.com/auth/:splat       200!
+/identity/*   https://enactiva-api-hqgk.onrender.com/identity/:splat   200!
+/learning/*   https://enactiva-api-hqgk.onrender.com/learning/:splat   200!
+/matching/*   https://enactiva-api-hqgk.onrender.com/matching/:splat   200!
+/datos/*      https://enactiva-api-hqgk.onrender.com/datos/:splat      200!
+/health       https://enactiva-api-hqgk.onrender.com/health            200!
+
+# La aplicación de una sola página, al final: Netlify aplica la primera regla que calza, así que
+# esta no puede comerse las de arriba.
+/*            /index.html                                              200
