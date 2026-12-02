@@ -288,7 +288,9 @@ genera Render solo.
 > lea el repositorio entra al sistema publicado y administra el piloto entero. Pon una distinta
 > en `DEMO_PASSWORD` y no la escribas en ningún archivo.
 
-Si el servicio no se llama `enactiva-api`, cambia esa parte en `netlify.toml`.
+El servicio quedó como `enactiva-api-hqgk` porque `enactiva-api` ya estaba tomado en Render: la
+URL real es `https://enactiva-api-hqgk.onrender.com` y es la que lleva `netlify.toml`. Si la
+tuya es otra, corrige esas seis líneas.
 
 ## 4. La web, en Netlify
 

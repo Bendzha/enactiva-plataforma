@@ -8,7 +8,8 @@
 # todo el mundo aparecería desconectado. Reenviando desde el propio dominio de la web, la cookie
 # es de primera parte y no hay que relajar ninguna defensa.
 #
-# ⚠️ Cambia `URL DEL BACKEND` por la de tu servicio si no lo llamaste `enactiva-api`.
+# ⚠️ El servicio quedó como `enactiva-api-hqgk` porque `enactiva-api` ya estaba tomado en Render.
+# Si la URL de tu servicio es otra, corrige las seis de abajo.
 
 [build]
   command = "corepack enable && pnpm install --frozen-lockfile && pnpm build:paquetes && pnpm --filter web build"
@@ -27,38 +28,38 @@
 
 [[redirects]]
   from = "/auth/*"
-  to = "https://enactiva-api.onrender.com/auth/:splat"
+  to = "https://enactiva-api-hqgk.onrender.com/auth/:splat"
   status = 200
   force = true
 
 [[redirects]]
   from = "/identity/*"
-  to = "https://enactiva-api.onrender.com/identity/:splat"
+  to = "https://enactiva-api-hqgk.onrender.com/identity/:splat"
   status = 200
   force = true
 
 [[redirects]]
   from = "/learning/*"
-  to = "https://enactiva-api.onrender.com/learning/:splat"
+  to = "https://enactiva-api-hqgk.onrender.com/learning/:splat"
   status = 200
   force = true
 
 [[redirects]]
   from = "/matching/*"
-  to = "https://enactiva-api.onrender.com/matching/:splat"
+  to = "https://enactiva-api-hqgk.onrender.com/matching/:splat"
   status = 200
   force = true
 
 # Exportar y suprimir los datos de una persona: lo compone el gateway (Ley 21.719, SPEC §3.7).
 [[redirects]]
   from = "/datos/*"
-  to = "https://enactiva-api.onrender.com/datos/:splat"
+  to = "https://enactiva-api-hqgk.onrender.com/datos/:splat"
   status = 200
   force = true
 
 [[redirects]]
   from = "/health"
-  to = "https://enactiva-api.onrender.com/health"
+  to = "https://enactiva-api-hqgk.onrender.com/health"
   status = 200
   force = true
 
