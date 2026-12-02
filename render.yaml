@@ -1,0 +1,90 @@
+# El backend en Render (SPEC Q13, despliegue de prueba para TRL5).
+#
+# **Un solo servicio** que arranca los cinco procesos adentro (apps/servidor-unico). En el plan
+# gratuito cada servicio se duerme por inactividad: con cinco separados, la primera visita
+# despierta al gateway, que llama a auth —también dormido—, que llama a identity, y la petición
+# se cae esperando. Con uno solo se duerme y despierta una cosa.
+#
+# Las bases NO están aquí: el Postgres gratuito de Render se borra a los 30 días y la prueba
+# perdería sus datos en medio. Van en Neon, que mantiene su capa gratuita (docs/despliegue.md).
+#
+# Los secretos llevan `sync: false`: Render los pide al crear el servicio y no quedan escritos
+# en el repositorio, que es público.
+
+services:
+  - type: web
+    name: enactiva-api
+    runtime: node
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+
+    # Las migraciones van en el build y no en el arranque: si una falla, el despliegue se
+    # detiene y la versión anterior sigue en pie, en vez de arrancar contra un esquema a medias.
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      pnpm build &&
+      pnpm --filter identity-service db:deploy &&
+      pnpm --filter learning-service db:deploy &&
+      pnpm --filter matching-service db:deploy &&
+      pnpm --filter identity-service db:seed &&
+      pnpm demo:seed
+
+    startCommand: node apps/servidor-unico/dist/main.js
+
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        # No es cosmético: la cookie de refresh sale con `Secure` solo con este valor.
+        value: production
+
+      # Dos saltos delante del gateway: el proxy de Render y el de Netlify. De aquí sale la IP
+      # que ve la aplicación, que es la que guarda la auditoría y la que cuenta el límite de
+      # intentos de login. Ver docs/despliegue.md.
+      - key: PROXIES_DELANTE_DEL_GATEWAY
+        value: '2'
+
+      # El origen de la web: es lo que autoriza CORS con cookies.
+      - key: WEB_ORIGIN
+        sync: false
+
+      # Las tres bases de Neon, una por servicio (ADR-0007).
+      - key: DATABASE_URL_IDENTITY
+        sync: false
+      - key: DATABASE_URL_LEARNING
+        sync: false
+      - key: DATABASE_URL_MATCHING
+        sync: false
+
+      # Generados para este servidor, mínimo 32 caracteres y distintos entre sí.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: REFRESH_TOKEN_PEPPER
+        generateValue: true
+      - key: INTERNO_SECRETO
+        generateValue: true
+
+      # El primer Admin Principal. La contraseña se cambia desde la aplicación al entrar.
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+
+      # Las cuentas de demostración. **No uses la de docs/DEMO.md**: está en un repositorio
+      # público y con ella cualquiera entraría como Admin Principal del piloto.
+      - key: DEMO_PASSWORD
+        sync: false
+
+      # Brevo. El remitente tiene que estar verificado en su panel.
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: '2525'
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: CORREO_DESDE
+        sync: false
